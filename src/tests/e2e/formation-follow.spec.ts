@@ -1,8 +1,5 @@
 import type { Page } from '@playwright/test';
-import { test, expect } from './fixtures/foundry-clients';
-
-declare const CONFIG: any;
-declare const canvas: any;
+import { test, expect } from 'foundry-test';
 
 interface Seg {
   id: string;

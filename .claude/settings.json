@@ -1,0 +1,13 @@
+{
+  "extraKnownMarketplaces": {
+    "foundry-test": {
+      "source": {
+        "source": "github",
+        "repo": "rune-goblin/foundry-test"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "foundry@foundry-test": true
+  }
+}

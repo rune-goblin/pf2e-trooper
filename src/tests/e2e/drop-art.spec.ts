@@ -1,11 +1,11 @@
-import { test, expect, MODULE_ID } from './fixtures/foundry-clients';
+import { test, expect, moduleId } from 'foundry-test';
+
+const MODULE_ID = moduleId();
 
 // Dropping a published troop on a map, with no ReignMaker in the world: the token should come
 // out wearing its art without anyone being asked. drop-art.test.ts proves the decision; this
 // proves the wiring — the preCreateToken source edit, the actor portrait write, the world
 // setting, and standing aside when ReignMaker claims the scene.
-
-declare const CONFIG: any;
 
 const ART = 'modules/pf2e-trooper/assets/troops/official/bandit-gang/bandit-gang';
 const created: { sceneIds: string[]; actorIds: string[] } = { sceneIds: [], actorIds: [] };

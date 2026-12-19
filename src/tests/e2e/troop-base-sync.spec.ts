@@ -1,12 +1,9 @@
-import { test, expect } from './fixtures/foundry-clients';
+import { test, expect } from 'foundry-test';
 
 // Two-way sync between a linked troop's segments and the world actor they were placed
 // from. Segment tokens are always unlinked, so without this the kingdom layer — which
 // only ever reads the world actor — sees a pristine actor for a troop that has been
 // mauled on a scene, and its healing never reaches the segments.
-
-declare const CONFIG: any;
-declare const canvas: any;
 
 test.describe('Linked troop world-actor sync', () => {
   test.afterAll(async ({ gmPage }) => {

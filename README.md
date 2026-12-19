@@ -41,9 +41,10 @@ shell — from one repo.
   itself isn't installed into Foundry (people get it via **Use this template**), so it needs no
   release of its own.
 
-- **AI authoring built in.** A bundled `foundry-pf2e` Claude Code skill (`.claude/skills/`)
-  carries the Foundry/PF2e API, packs, Svelte-in-ApplicationV2, build, and sync rules into
-  every module you make from this template.
+- **AI authoring built in.** `.claude/settings.json` enables the `foundry` Claude Code plugin
+  from `rune-goblin/foundry-test`. Its `foundry-module` and `foundry-pf2e` skills carry the
+  Foundry/PF2e API, packs, Svelte-in-ApplicationV2, build, and sync rules into every module you
+  make from this template; its `foundry-testing` skill covers the test tiers.
 
 - **Sensible defaults.** Localization (`lang/en.json`), a public `api` surface, the
   `module.<id>` socket channel, and license and author metadata all key off the module id.
@@ -110,7 +111,7 @@ npm run dev        # HMR dev server (Vite reverse-proxies Foundry)
 npm run watch      # vite build --watch (rebuild dist/ on save, no HMR)
 npm run check      # svelte-check + tsc --noEmit
 npm test           # vitest unit specs (zero-setup; the CI tier)
-npm run test:e2e   # Playwright vs. a real headless Foundry (opt-in — see src/tests/e2e/README.md)
+npm run test:e2e   # Playwright vs. a real headless Foundry (opt-in; see CI below)
 npm run deploy     # build + copy a clean, self-contained module into Foundry
 ```
 
@@ -161,9 +162,11 @@ Resolved paths cache to `.dev-paths.json` (gitignored). Flags: `--reconfigure` (
 
 ## AI tooling
 
-A project skill at `.claude/skills/foundry-pf2e/` holds the Foundry/PF2e authoring rules
-and reference (API, packs, Svelte-in-ApplicationV2, the Vite build, sync). Claude Code
-loads it here automatically, and `npm run init` carries it into new modules.
+The `foundry` plugin (`rune-goblin/foundry-test`, enabled in `.claude/settings.json`) holds
+the Foundry authoring rules and reference (API, packs, Svelte-in-ApplicationV2, the Vite
+build, sync) in its `foundry-module` skill, the PF2e additions in `foundry-pf2e`, and the
+testing rules in `foundry-testing`. Claude Code offers to install it when you trust the
+folder, and `npm run init` carries the setting into new modules.
 
 It defers the Svelte language to `@sveltejs/mcp`. Run it on demand —
 `npx -y @sveltejs/mcp svelte-autofixer src/ui/Foo.svelte` — or register it once:
@@ -278,7 +281,9 @@ Picking it up as you build:
   "typechecks + whatever tests exist," not "tested."
 - **e2e is intentionally excluded.** `npm run test:e2e` drives a real headless Foundry, which
   needs a licensed install and a migration-current pf2e world the runner doesn't have. Run it
-  locally — see [`src/tests/e2e/README.md`](src/tests/e2e/README.md).
+  locally: `npm run test:e2e` uses the world `pf2e-test` and checks it runs pf2e
+  (`TEST_WORLD=<world>` picks another; its Gamemaster needs no password). The harness is the
+  `foundry-test` package; its `foundry-testing` skill has the details.
 - **Want coverage reporting/gating?** Add a `test:coverage` script (and, for a step-summary,
   a `scripts/coverage-summary.ts`), then append the step to `ci.yml`. It's left out here so the
   workflow stays generic — CI shouldn't fail on a coverage threshold a fresh module can't meet.

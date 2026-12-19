@@ -1,12 +1,9 @@
-import { test, expect } from './fixtures/foundry-clients';
+import { test, expect } from 'foundry-test';
 
 // Troop lifecycle against a real Foundry + pf2e: segment spawn on drop, full-state
 // sync (reconciler), formation-follow movement, and Troop Reduced threshold
 // automation. One serial test — each step depends on the state the previous one made.
 // Uses throwaway __e2e_-named documents, deleted in afterAll.
-
-declare const CONFIG: any;
-declare const canvas: any;
 
 test.describe('Troop segments', () => {
   test.afterAll(async ({ gmPage }) => {

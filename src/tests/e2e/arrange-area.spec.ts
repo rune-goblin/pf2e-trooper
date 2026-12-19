@@ -1,16 +1,11 @@
 import type { Page } from '@playwright/test';
-import { test, expect } from './fixtures/foundry-clients';
+import { test, expect } from 'foundry-test';
 
 // The advisory area's feedback, against a real canvas. Placement is free — the colour
 // carries the verdict: an illegal layout paints the area red and holds it open, a legal
 // one returns it to green and lets it fade. The anchor lock is the one hard rule. And —
 // the part no unit test can reach — an in-flight drag turns it red from the preview
 // clone, before any drop. Throwaway __e2e_-named documents, deleted in afterAll.
-
-declare const CONFIG: any;
-declare const CONST: any;
-declare const PIXI: any;
-declare const canvas: any;
 
 interface Seg {
   id: string;

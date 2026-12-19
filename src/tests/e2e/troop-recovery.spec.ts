@@ -1,11 +1,8 @@
-import { test, expect } from './fixtures/foundry-clients';
+import { test, expect } from 'foundry-test';
 
 // Downtime recovery through the public api. The threshold ladder only ever worsens on its
 // own; recoverOneSegment / setReducedStatus are the way back up, and they have to leave
 // the effect, the HP band and every peer (segments and world actor) agreeing.
-
-declare const CONFIG: any;
-declare const canvas: any;
 
 test.describe('Troop reduced-status api', () => {
   test.afterAll(async ({ gmPage }) => {
