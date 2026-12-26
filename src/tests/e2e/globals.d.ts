@@ -13,6 +13,8 @@ declare global {
   var PIXI: any;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any, no-var
   var canvas: any;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any, no-var
+  var Hooks: any;
 }
 
 export {};

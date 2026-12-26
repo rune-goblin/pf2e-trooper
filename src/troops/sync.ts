@@ -9,6 +9,7 @@ import {
   reconcileKey,
   syncableSystemDiff,
 } from './logic';
+import { ReplyLost, answered, writeThroughDrops } from './lost-replies';
 
 // Full-state sync between troop segments, structured as record-then-reconcile:
 // hooks never write — mid-cascade writes against synthetic actors proved to race
@@ -107,7 +108,7 @@ export function reconciled(): Promise<void> {
   return new Promise((resolve) => settleWaiters.push(resolve));
 }
 
-function queueReconcile(actor: ActorPF2e | null, systemDiff?: Record<string, unknown>): void {
+export function queueReconcile(actor: ActorPF2e | null, systemDiff?: Record<string, unknown>): void {
   const ctx = segmentContext(actor);
   const troop = ctx ? troopFlags(ctx.token) : null;
   if (ctx?.token.parent && troop) {
@@ -193,26 +194,32 @@ async function reconcileTarget(
   systemDiffs: Record<string, unknown>[],
   authorityItems: ItemSourceLike[],
 ): Promise<void> {
-  for (const diff of systemDiffs) {
-    await target
-      .update({ system: cloneSystemDiff(diff) }, mirrorOptions())
-      ?.catch?.((error: unknown) => console.error(`${MODULE_ID} | system sync failed`, error));
-  }
+  await writeThroughDrops(target, mirrorOptions(), async () => {
+    for (const diff of systemDiffs) {
+      await answered(Promise.resolve(target.update({ system: cloneSystemDiff(diff) }, mirrorOptions()))).catch(
+        reportFailure('system sync failed'),
+      );
+    }
+    await reconcileItems(target, authorityItems).catch(reportFailure('item sync failed'));
+  });
+}
 
+async function reconcileItems(target: NPCPF2e, authorityItems: ItemSourceLike[]): Promise<void> {
   const targetItems = target.items.map((i) => i.toObject() as ItemSourceLike);
   const plan = planItemReconcile(authorityItems, targetItems, isExcludedItemSource);
-  try {
-    if (plan.delete.length > 0) await target.deleteEmbeddedDocuments('Item', plan.delete, mirrorOptions());
-    if (plan.update.length > 0) {
-      await target.updateEmbeddedDocuments('Item', structuredClone(plan.update), mirrorOptions());
-    }
-    if (plan.create.length > 0) {
-      await target.createEmbeddedDocuments('Item', structuredClone(plan.create), mirrorKeepId());
-    }
-  } catch (error) {
-    console.error(`${MODULE_ID} | item sync failed`, error);
+  if (plan.delete.length > 0) await answered(target.deleteEmbeddedDocuments('Item', plan.delete, mirrorOptions()));
+  if (plan.update.length > 0) {
+    await answered(target.updateEmbeddedDocuments('Item', structuredClone(plan.update), mirrorOptions()));
+  }
+  if (plan.create.length > 0) {
+    await answered(target.createEmbeddedDocuments('Item', structuredClone(plan.create), mirrorKeepId()));
   }
 }
+
+const reportFailure = (what: string) => (error: unknown) => {
+  if (error instanceof ReplyLost) throw error;
+  console.error(`${MODULE_ID} | ${what}`, error);
+};
 
 function isInitiator(userId: string): boolean {
   return userId === game.user.id;

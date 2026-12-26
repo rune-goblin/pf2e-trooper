@@ -10,7 +10,8 @@ import {
   segmentsForHp,
   statusFromSlugs,
 } from './logic';
-import { SYNC_OPTION, isMirrorEcho, reconciled } from './sync';
+import { answered, writeThroughDrops } from './lost-replies';
+import { SYNC_OPTION, isMirrorEcho, queueReconcile, reconciled } from './sync';
 
 // Troop Reduced automation: crossing an HP threshold downward applies a persistent
 // effect ("Troop Reduced — 3/2 Segments") to every segment, and while it's present
@@ -91,13 +92,19 @@ function onUpdateActor(actor: ActorPF2e, changed: Record<string, unknown>, optio
 
 /** Leaves exactly the effect for `status` on the actor (none at full strength). */
 async function swapReducedEffect(actor: NPCPF2e, status: SegmentCount): Promise<void> {
+  const replyLost = await writeThroughDrops(actor, { [SYNC_OPTION]: true }, () => writeReducedEffect(actor, status));
+  // The hook that queues the sync comes with the reply.
+  if (replyLost) queueReconcile(actor);
+}
+
+async function writeReducedEffect(actor: NPCPF2e, status: SegmentCount): Promise<void> {
   const keep = status === 4 ? null : REDUCED_EFFECT_SLUGS[status];
   // Fetched before anything is deleted, so a missing compendium leaves the actor as it was.
   const effect = keep && !actor.itemTypes.effect.some((e) => e.slug === keep) ? await reducedEffect(status as 2 | 3) : null;
 
   const stale = actor.itemTypes.effect.filter((e) => REDUCED_SLUGS.has(e.slug ?? '') && e.slug !== keep);
-  if (stale.length > 0) await actor.deleteEmbeddedDocuments('Item', stale.map((e) => e.id));
-  if (effect) await actor.createEmbeddedDocuments('Item', [effect.toObject()]);
+  if (stale.length > 0) await answered(actor.deleteEmbeddedDocuments('Item', stale.map((e) => e.id)));
+  if (effect) await answered(actor.createEmbeddedDocuments('Item', [effect.toObject()]));
 }
 
 async function reducedEffect(status: 2 | 3): Promise<ItemPF2e> {
